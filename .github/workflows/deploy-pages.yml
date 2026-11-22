@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: "23 21 * * 0"
 
 permissions:
   contents: read
@@ -15,12 +17,40 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  refresh:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      revision: ${{ steps.sync.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Refresh DOI metadata
+        id: sync
+        run: |
+          python scripts/sync_doi.py --refresh
+          python hooks/publications.py
+          git add -- data/doi-publications.json docs/publications.md
+          if ! git diff --cached --quiet; then
+            git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Refresh publication metadata"
+            git push origin HEAD:main
+            echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: refresh
+    if: ${{ !cancelled() && (needs.refresh.result == 'skipped' || (needs.refresh.result == 'success' && needs.refresh.outputs.revision != '')) }}
     runs-on: ubuntu-latest
 
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.refresh.outputs.revision || github.sha }}
 
       - name: Set up Python
         uses: actions/setup-python@v6
@@ -44,6 +74,7 @@ jobs:
           path: site
 
   deploy:
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

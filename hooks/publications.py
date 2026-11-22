@@ -1,25 +1,12 @@
-"""MkDocs hook: regenerate docs/publications.md from docs/publications.bib before every build.
-
-Wired up in mkdocs.yml:
-
-    hooks:
-      - hooks/publications.py
-
-Why a hook instead of a manual script: the old workflow required running `python docs/ParseBib.py`
-by hand after editing the .bib, which is how the committed publications.md drifted out of sync.
-Now `mkdocs build` (locally and in CI) always regenerates the page, so the .bib is the single
-source of truth.
-
-No third-party dependency: the .bib in this repo only uses simple `key = {value}` fields, so a
-small brace-aware reader is enough. That keeps `requirements.txt` unchanged and avoids the
-bibtexparser v1/v2 API break.
-"""
+"""Generate Publications from curated BibTeX and the DOI metadata snapshot."""
 
 from __future__ import annotations
 
+import json
 import re
 import unicodedata
 from pathlib import Path
+from urllib.parse import quote
 
 ENTRY_HEAD = re.compile(r"@(\w+)\s*\{\s*([^,\s]+)\s*,")
 FIELD_HEAD = re.compile(r"(\w+)\s*=\s*")
@@ -45,12 +32,12 @@ def _read_group(text: str, pos: int, opener: str, closer: str) -> tuple[str, int
     i = start
     while i < len(text):
         ch = text[i]
-        if ch == opener:
-            depth += 1
-        elif ch == closer:
+        if ch == closer:
             depth -= 1
             if depth == 0:
                 return text[start:i], i + 1
+        elif ch == opener:
+            depth += 1
         i += 1
     raise ValueError(f"unbalanced {opener}{closer} group starting at offset {pos}")
 
@@ -69,7 +56,9 @@ def parse_bib(raw: str) -> list[tuple[str, str, dict[str, str]]]:
             continue
 
         entry_type, key = head.group(1).lower(), head.group(2)
-        body, pos = _read_group(raw, head.end(), "{", "}")
+        opening = raw.index("{", at, head.end())
+        _, pos = _read_group(raw, opening, "{", "}")
+        body = raw[head.end():pos - 1]
 
         fields: dict[str, str] = {}
         cursor = 0
@@ -127,15 +116,19 @@ def render_entry(fields: dict[str, str]) -> str:
     pub_info = f"*{journal}*" if journal else ""
     if volume:
         pub_info += f", **{volume}**"
+    if fields.get("managed_doi") and fields.get("number"):
+        pub_info += f" ({fields['number']})"
     if pages:
         pub_info += f", {pages}"
     year = fields.get("year", "").strip()
     if year and year.lower() != "unknown":
         pub_info += f" ({year})"
+    if fields.get("managed_doi") and not any(fields.get(k) for k in ("volume", "number", "published-print")):
+        pub_info += " (in publication)"
 
     url = fields.get("url", "").strip()
     doi = fields.get("doi", "").strip()
-    link = url or (f"https://doi.org/{doi}" if doi else "")
+    link = url or ("https://doi.org/" + quote(doi, safe="/:") if doi else "")
     heading = f"[{title}]({link})" if link else title
 
     line = f"- {authors}. **\"{heading}\"**."
@@ -144,9 +137,24 @@ def render_entry(fields: dict[str, str]) -> str:
     return line
 
 
-def build_publications_markdown(raw_bib: str) -> str:
-    """Same output format the committed publications.md always had (groups by year, newest first)."""
-    articles = [fields for entry_type, _key, fields in parse_bib(raw_bib) if entry_type == "article"]
+def title_key(fields):
+    title = decode_latex_accents(fields.get("title", "").replace("{", "").replace("}", ""))
+    return "".join(c for c in title.casefold() if c.isalnum())
+
+
+def build_publications_markdown(raw_bib: str, doi_records=None) -> str:
+    articles = []
+    for doi, fields in (doi_records or {}).items():
+        date = next(fields[k] for k in ("published-print", "published-online", "published", "accepted") if fields.get(k))
+        articles.append({**fields, "doi": doi, "managed_doi": doi, "year": date[:4],
+                         "pages": fields.get("pages") or fields.get("article_number", "")})
+    articles.sort(key=lambda f: f.get("published-online", f["year"]), reverse=True)
+    managed_dois = {fields["doi"].casefold() for fields in articles}
+    managed_titles = {title_key(fields) for fields in articles}
+    for kind, _, fields in parse_bib(raw_bib):
+        doi = fields.get("doi", "").strip().casefold().removeprefix("https://doi.org/")
+        if kind == "article" and doi not in managed_dois and (doi or title_key(fields) not in managed_titles):
+            articles.append(fields)
     articles.sort(key=lambda fields: int(fields.get("year", "0") or 0), reverse=True)
 
     chunks = ["# Publications\n\n"]
@@ -166,6 +174,12 @@ def on_pre_build(config) -> None:
     target = docs_dir / "publications.md"
     if not bib_path.is_file():
         return
-    markdown = build_publications_markdown(bib_path.read_text(encoding="utf-8"))
+    catalog = docs_dir.parent / "data" / "doi-publications.json"
+    records = json.loads(catalog.read_text(encoding="utf-8")) if catalog.exists() else {}
+    markdown = build_publications_markdown(bib_path.read_text(encoding="utf-8"), records)
     if not target.is_file() or target.read_text(encoding="utf-8") != markdown:
         target.write_text(markdown, encoding="utf-8")
+
+
+if __name__ == "__main__":
+    on_pre_build({"docs_dir": Path(__file__).resolve().parents[1] / "docs"})
