@@ -2,6 +2,8 @@
 
 ## 2026
 
+   - **2026.11.17** - New co-authored research paper [published online](https://onlinelibrary.wiley.com/doi/10.1002/smll.76581) in *Small*.
+
    - **2026.10.14** - Won the Iijima Encouragement Award (飯島奨励賞) of the Fullerenes, Nanotubes and Graphene Research Society!
 
    - **2026.07.01** - Won the Best Poster Award on 2D Transition Metal Dichalcogenides 2026!
