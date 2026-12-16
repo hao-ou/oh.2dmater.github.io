@@ -2,6 +2,8 @@
 
 ## 2026
 
+   - **2026.12.04** - New co-authored paper on [piezomagnetic transport in van der Waals antiferromagnets](https://doi.org/10.1126/sciadv.aeg1020) published in *Science Advances*.
+
    - **2026.11.17** - New co-authored research paper [published online](https://onlinelibrary.wiley.com/doi/10.1002/smll.76581) in *Small*.
 
    - **2026.10.14** - Won the Iijima Encouragement Award (飯島奨励賞) of the Fullerenes, Nanotubes and Graphene Research Society!
