@@ -25,6 +25,8 @@ hide:
 
 !!! note "Recent Updates"
 
+    **2026.12.08** - New co-authored research paper [published online](https://journals.aps.org/prb/abstract/10.1103/ldw6-pr9r) in *Physical Review B*.
+
     **2026.12.04** - New co-authored research paper [published online](https://www.science.org/doi/10.1126/sciadv.aeg1020) in *Science Advances*.
 
     **2026.11.17** - New co-authored research paper [published online](https://onlinelibrary.wiley.com/doi/10.1002/smll.76581) in *Small*.

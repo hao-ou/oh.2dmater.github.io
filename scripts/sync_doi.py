@@ -27,6 +27,27 @@ def clean(value):
     return " ".join(html.unescape(re.sub(r"<[^>]+>", "", str(value or ""))).split())
 
 
+# Crossref can wrap a chemical formula in MathML; stripping its tags
+# alone would render it as separate tokens (for example, "Mn 3 Si 2").
+_MATHML = re.compile(r"<mml:math\b[^>]*>(.*?)</mml:math>", re.DOTALL)
+_FORMULA_TERM = re.compile(
+    r"<mml:msub>\s*<mml:mi>\s*([A-Z][a-z]?)\s*</mml:mi>"
+    r"\s*<mml:mn>\s*([0-9]+)\s*</mml:mn>\s*</mml:msub>\s*"
+)
+_SUBSCRIPTS = str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉")
+
+
+def clean_title(value):
+    def replace_formula(match):
+        body = match.group(1).strip().removeprefix("<mml:mrow>").removesuffix("</mml:mrow>").strip()
+        terms = _FORMULA_TERM.findall(body)
+        if terms and not _FORMULA_TERM.sub("", body).strip():
+            return "".join(symbol + number.translate(_SUBSCRIPTS) for symbol, number in terms)
+        return match.group(0)
+
+    return clean(_MATHML.sub(replace_formula, str(value or "")))
+
+
 def citation(work, doi):
     if work.get("type") != "journal-article" or normalize_doi(work["DOI"]) != doi:
         raise ValueError(f"Expected a journal article for {doi}")
@@ -40,7 +61,7 @@ def citation(work, doi):
         if parts and parts[0]:
             dates[key] = "-".join([str(parts[0]), *(f"{n:02d}" for n in parts[1:])])
     record = {
-        "title": clean(next(iter(work.get("title", [])), "")),
+        "title": clean_title(next(iter(work.get("title", [])), "")),
         "journal": clean(next(iter(work.get("container-title", [])), "")),
         "author": " and ".join(filter(None, authors)),
         **dates,

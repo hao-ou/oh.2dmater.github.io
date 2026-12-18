@@ -2,6 +2,7 @@
 
 ## 2026
 
+- Abdul Ahad, Miuko Tanaka, Shunta Aoki, Darius-Alexandru Deaconu, Varun Shah, Tenta Kitamura, <u>Hao Ou</u>, Mohammad Saeed Bahramy, Jiang Pu, and Toshiya Ideue. **"[Strain tuning of orbital-driven giant magnetoresistance in the van der Waals ferrimagnet Mn₃Si₂Te₆](https://doi.org/10.1103/ldw6-pr9r)"**. *Physical Review B*, **114** (32), L320403 (2026).
 - Abdul Ahad, Miuko Tanaka, Nguyen Duy Khanh, Riku Ishioka, Aki Kitaori, Tenta Kitamura, <u>Hao Ou</u>, Jiang Pu, Shinichiro Seki, and Toshiya Ideue. **"[Piezomagnetic transport in van der Waals noncoplanar antiferromagnets](https://doi.org/10.1126/sciadv.aeg1020)"**. *Science Advances*, **12** (49), eaeg1020 (2026).
 - Koshi Oi, <u>Hao Ou</u>, Takahiko Endo, Jiang Pu, Yasumitsu Miyata, Akitoshi Nakano, and Taishi Takenobu. **"[Frozen Electric Double Layers Enable Redox‐Window‐Unlimited Ultrahigh Current Injection in Monolayer Light‐Emitting Devices](https://doi.org/10.1002/smll.76581)"**. *Small*, e76581 (2026) (in publication).
 - <u>Hao Ou</u>, Sota Tsukamoto, Tenta Kitamura, Motoki Matsuno, Koshi Oi, Togo Takahashi, Takahiko Endo, Yasumitsu Miyata, Jiang Pu, and Taishi Takenobu. **"Photovoltaic Device Based on Monolayer Compositionally Graded Transition Metal Dichalcogenide Alloy"**. *Small Methods*, **10**, e01997 (2026).

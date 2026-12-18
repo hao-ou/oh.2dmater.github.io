@@ -34,3 +34,12 @@ class DoiPublicationsTest(unittest.TestCase):
         for value in (self.doi.upper(), "DOI: " + self.doi, "https://doi.org/" + self.doi,
                       "https://onlinelibrary.wiley.com/doi/" + self.doi):
             self.assertEqual(normalize_doi(value), self.doi)
+
+    def test_mathml_chemical_formula_in_title(self):
+        terms = [("Mn", 3), ("Si", 2), ("Te", 6)]
+        formula = "\n".join(
+            f"<mml:msub> <mml:mi>{symbol}</mml:mi> <mml:mn>{number}</mml:mn> </mml:msub>"
+            for symbol, number in terms
+        )
+        title = f'Magnetoresistance in <mml:math xmlns:mml="http://www.w3.org/1998/Math/MathML"><mml:mrow>{formula}</mml:mrow></mml:math>'
+        self.assertIn("Magnetoresistance in Mn₃Si₂Te₆", self.render(title=[title]))
