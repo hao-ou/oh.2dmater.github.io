@@ -8,6 +8,7 @@ plugins:
 # Merge the curated BibTeX and Crossref records before each build.
 hooks:
   - hooks/publications.py
+  - hooks/recent_updates.py
 
 theme: 
   name: material
